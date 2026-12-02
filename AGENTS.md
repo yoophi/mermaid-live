@@ -29,7 +29,8 @@ Use shadcn/ui-style primitives from `src/shared/ui`. Keep components accessible 
 
 - Install dependencies from the repository root with `pnpm install`.
 - Run the frontend dev server with `pnpm dev`.
-- Run Tauri with `pnpm tauri dev`.
+- Run Tauri with `pnpm tauri dev --runner cargo-gc`.
+- Run Cargo through cargo gc: `cargo gc build`, `cargo gc test`, `cargo gc clippy`, and so on.
 - Typecheck with `pnpm typecheck`.
 - Build with `pnpm build`.
 

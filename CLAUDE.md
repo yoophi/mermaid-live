@@ -62,3 +62,7 @@ Keep business rules out of Tauri command handlers. Commands should parse input, 
 - `apps/desktop/src-tauri/Cargo.toml`
 - `apps/desktop/src-tauri/Cargo.lock`
 - `apps/desktop/src-tauri/tauri.conf.json`
+
+## Cargo
+
+- Run Cargo through cargo gc: `cargo gc build`, `cargo gc test`, `cargo gc clippy`, and so on. Run Tauri with `pnpm tauri dev --runner cargo-gc`.

@@ -35,18 +35,18 @@ pnpm install
 pnpm dev
 ```
 
-For the native app:
+For the native app (Cargo runs through [cargo-gc](https://github.com/leostera/cargo-gc), which prunes stale build artifacts; install it with `brew tap leostera/cargo-gc https://github.com/leostera/cargo-gc && brew install leostera/cargo-gc/cargo-gc`, or `cargo install cargo-gc --locked`):
 
 ```bash
-pnpm tauri dev
+pnpm tauri dev --runner cargo-gc
 ```
 
 ## Checks
 
 ```bash
 pnpm typecheck                                  # frontend
-cd apps/desktop/src-tauri && cargo test         # native app
-cd crates && cargo test --workspace             # mermaid-core and mmdcat
+cd apps/desktop/src-tauri && cargo gc test      # native app
+cd crates && cargo gc test --workspace          # mermaid-core and mmdcat
 ```
 
 ## Install the desktop app
@@ -54,7 +54,7 @@ cd crates && cargo test --workspace             # mermaid-core and mmdcat
 Build the app, copy it to `/Applications`, and have it start at login:
 
 ```bash
-pnpm tauri build --bundles app
+pnpm tauri build --bundles app --runner cargo-gc
 cp -R apps/desktop/src-tauri/target/release/bundle/macos/*.app /Applications/
 pnpm install:agent                              # remove: pnpm install:agent --uninstall
 ```
@@ -72,7 +72,7 @@ Right after the bundle is replaced, launchd may refuse one launch with a code si
 Select a Mermaid chart in a terminal and press **Ctrl-X v** to see it rendered in place, without switching windows. The chart is rasterised by the running desktop app, so the desktop app must be installed and running (see above).
 
 ```bash
-cargo install --path crates/mmdcat
+cargo gc install --path crates/mmdcat
 ```
 
 Then source the shell widget from `~/.zshrc`:
