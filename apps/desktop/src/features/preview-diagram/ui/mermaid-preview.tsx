@@ -52,6 +52,7 @@ export function MermaidPreview({ source }: MermaidPreviewProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const dragStartRef = useRef<PanPosition | null>(null);
   const baseSizeRef = useRef<Size | null>(null);
+  const pendingFitRef = useRef(false);
   const [svg, setSvg] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [baseSize, setBaseSize] = useState<Size | null>(null);
@@ -75,20 +76,26 @@ export function MermaidPreview({ source }: MermaidPreviewProps) {
     (measuredBaseSize?: Size | null) => {
       const nextBaseSize = measuredBaseSize ?? measureBaseSize() ?? baseSizeRef.current;
       if (!nextBaseSize) {
+        pendingFitRef.current = true;
         return false;
       }
 
-      const nextZoom = getFitZoom(nextBaseSize, viewportRef.current);
-      if (nextZoom === null) {
-        return false;
-      }
-
+      // Hidden, prewarmed WebViews can have an SVG before their viewport is
+      // measurable. Keep the drawing visible even when fitting must wait.
       baseSizeRef.current = nextBaseSize;
       setBaseSize((current) =>
         current?.width === nextBaseSize.width && current.height === nextBaseSize.height
           ? current
           : nextBaseSize,
       );
+
+      const nextZoom = getFitZoom(nextBaseSize, viewportRef.current);
+      if (nextZoom === null) {
+        pendingFitRef.current = true;
+        return false;
+      }
+
+      pendingFitRef.current = false;
       setZoom((current) => (Math.abs(current - nextZoom) < ZOOM_EPSILON ? current : nextZoom));
       setPan((current) => (current.x === 0 && current.y === 0 ? current : { x: 0, y: 0 }));
 
@@ -189,22 +196,37 @@ export function MermaidPreview({ source }: MermaidPreviewProps) {
 
   useEffect(() => {
     const viewportEl = viewportRef.current;
-    if (!svg || !viewportEl || typeof ResizeObserver === "undefined") {
+    if (!svg || !viewportEl) {
       return;
     }
 
-    const observer = new ResizeObserver(() => {
+    function refit() {
       if (dragStartRef.current) {
         return;
       }
 
       applyFitToViewport();
-    });
+    }
 
-    observer.observe(viewportEl);
+    const observer =
+      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(refit);
+
+    observer?.observe(viewportEl);
+
+    // Showing a prewarmed window does not necessarily resize its WebView.
+    function retryPendingFit() {
+      if (pendingFitRef.current) {
+        refit();
+      }
+    }
+
+    window.addEventListener("focus", retryPendingFit);
+    document.addEventListener("visibilitychange", retryPendingFit);
 
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
+      window.removeEventListener("focus", retryPendingFit);
+      document.removeEventListener("visibilitychange", retryPendingFit);
     };
   }, [applyFitToViewport, svg]);
 
